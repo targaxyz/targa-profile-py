@@ -237,8 +237,9 @@ Said plainly:
 Every check is linear in the text it reads and the fields are cut, so a
 profile takes a bounded time: `tests/test_pathological.py` runs every field
 at twice its limit with inputs chosen to be slow (the slowest takes under a
-second). Pure Python is slower than the Rust crate: about 10 ms for a
-profile of the corpora on one core, most of it the wording model.
+second). Pure Python is slower than the Rust crate: on one core of a recent
+Mac with Python 3.14, a profile of the corpora takes about 5 ms, most of it
+wording.
 
 ## Dependencies
 
