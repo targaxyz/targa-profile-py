@@ -36,10 +36,10 @@ from targa_profile import Profile, Risk, scan_profile
 # Any app's JSON: keys such as "name", "screen_name", "about" and "urls" are understood.
 profile = Profile.from_dict({
     "name": "Mike | WhatsApp +1 912 555 0187",
-    "screen_name": "mike_fx",
+    "screen_name": "mike_fx_demo",
     "title": "Forex account manager",
     "about": "GUARANTEED 30% weekly profit 💰 DM me to earn",
-    "urls": ["https://t.me/mike_fx"],
+    "urls": ["https://t.me/mike_fx_demo"],
 })
 report = scan_profile(profile)
 

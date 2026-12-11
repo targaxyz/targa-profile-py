@@ -46,7 +46,7 @@ def test_readme_example():
 def test_span_in_field():
     profile = Profile(
         display_name="Anna",
-        bio="Earn $300/day from home, just like videos and get paid! Write to t.me/anna_jobs",
+        bio="Earn $300/day from home, just like videos and get paid! Write to t.me/anna_jobs_demo",
     )
     found = scan_profile(profile)
     job = next(f for f in found.findings if f.kind is Kind.WORDING)
@@ -57,11 +57,11 @@ def test_span_in_field():
 
 def test_every_finding_has_a_field_and_a_span_in_it():
     profile = Profile(
-        display_name="Ｍｉｋｅ 📈 tg @mike_fx",
-        username="mike_fx_9125550187",
+        display_name="Ｍｉｋｅ 📈 tg @mike_fx_demo",
+        username="mike_fx_demo_9125550187",
         headline="Forex signals | VIP",
-        bio="G u a r a n t e e d profit 💰 write to t . me/mike_fx or mike(at)example(dot)com",
-        links=["https://bit.ly/mike-fx", "https://example.org"],
+        bio="G u a r a n t e e d profit 💰 write to t . me/mike_fx_demo or mike(at)example(dot)com",
+        links=["https://bit.ly/mike-fx-demo", "https://example.org"],
     )
     found = report(profile)
     assert found.findings
@@ -106,7 +106,7 @@ def test_wording_confidence_follows_the_rule():
     assert found.findings[0].has_reason("wording_job")
     assert found.risk is Risk.LOW
 
-    found = report(Profile(bio="simple tasks, write to t.me/jobs_now"))
+    found = report(Profile(bio="simple tasks, write to t.me/jobs_now_demo"))
     wording = next(f for f in found.findings if f.kind is Kind.WORDING)
     assert wording.confidence is Confidence.MEDIUM
     assert wording.has_reason("off_platform_contact")
@@ -195,7 +195,7 @@ def test_allow_list_applies_everywhere():
 def test_options_turn_checks_off():
     profile = Profile(
         display_name="Pаvel",  # Cyrillic "а"
-        bio="free usdt at t.me/x_promo, call +1 912 555 0100",
+        bio="free usdt at t.me/x_promo_demo, call +1 912 555 0100",
         links=["https://example.org"],
     )
     found = report(profile)
@@ -214,13 +214,13 @@ def test_options_turn_checks_off():
 
 
 def test_report_helpers():
-    found = report(Profile(display_name="Mia", bio="buy followers, free usdt", links=["https://t.me/mia"]))
+    found = report(Profile(display_name="Mia", bio="buy followers, free usdt", links=["https://t.me/mia_demo"]))
     assert found.categories() == ["giveaway", "account_sale"]
     assert found.max_confidence() is Confidence.HIGH
     assert list(found.by_field()) == ["bio", "links"]
     assert all(CATEGORIES)
     assert tp.ProfileReport().max_confidence() is None
-    found = report(Profile(bio="Crypto signals. Telegram: @fx_mike", links=["https://t.me/fx_mike"]))
+    found = report(Profile(bio="Crypto signals. Telegram: @fx_mike_demo", links=["https://t.me/fx_mike_demo"]))
     assert found.risk is Risk.MEDIUM
     assert found.max_confidence() is Confidence.HIGH
     assert list(found.by_field()) == ["bio", "links"]
@@ -241,15 +241,15 @@ def test_long_fields_are_cut():
 def test_json_from_any_app():
     data = {
         "name": "Mike | WhatsApp +1 912 555 0187",
-        "screen_name": "mike_fx",
+        "screen_name": "mike_fx_demo",
         "title": None,
         "about": "guaranteed profit",
-        "urls": ["https://t.me/mike_fx"],
+        "urls": ["https://t.me/mike_fx_demo"],
         "avatar": "https://cdn.example.com/a.png",
         "followers": 12,
     }
     profile = Profile.from_dict(data)
-    assert profile.username == "mike_fx"
+    assert profile.username == "mike_fx_demo"
     assert len(profile.links) == 1
     assert profile.avatar is None
     found = report(profile)

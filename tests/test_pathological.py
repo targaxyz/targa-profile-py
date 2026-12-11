@@ -16,7 +16,7 @@ LIMIT = 15.0
 PIECES = [
     "a", "a ", "1", "1 ", "50 000 ", "guaranteed ", "guaranteed profit ", "guaranteed ~ ",
     "earn 1 ", "earn 1 per ", "invest 1 get ", "no ", '"', "'", "«", "“", "'a", "@", "@a ",
-    "t.me/a ", "wa.me/1", "https://", "a.co ", "a@b.co ", "+1 ", "f r e e ", "fr​ee ",
+    "t.me/a ", "wa.me/1", "https://", "a.co ", "a@example.com ", "+1 ", "f r e e ", "fr​ee ",
     "ｆｒｅｅ ", "𝐟𝐫𝐞𝐞 ", "р", "́", "\U000e0066", "😀", "日赚", "日赚1", "转1返", "稳赚不赔",
     "гарантированный доход ", "R$", ".", "\n",
     # Python only: lone surrogates, which a Python str can hold.
