@@ -51,8 +51,8 @@ def test_span_in_field():
     found = scan_profile(profile)
     job = next(f for f in found.findings if f.kind is Kind.WORDING)
     assert (job.label, job.field) == ("job", "bio")
-    assert job.span.slice(profile.bio) == "Earn $300/day from home"
-    assert found.risk is Risk.HIGH
+    assert job.span.slice(profile.bio).startswith("Earn $300/day from home")
+    assert found.risk >= Risk.MEDIUM
 
 
 def test_every_finding_has_a_field_and_a_span_in_it():
@@ -101,31 +101,65 @@ def test_disguised_contacts_are_found_after_unmasking():
 
 
 def test_wording_confidence_follows_the_rule():
-    found = report(Profile(bio="simple tasks"))
+    # A few words on their own: low, and they do not count.
+    found = report(Profile(bio="free usdt"))
     assert found.findings[0].confidence is Confidence.LOW
-    assert found.findings[0].has_reason("wording_job")
+    assert found.findings[0].has_reason("wording_giveaway")
+    assert found.categories() == []
     assert found.risk is Risk.LOW
 
-    found = report(Profile(bio="simple tasks, write to t.me/jobs_now_demo"))
+    # A job pitch with an amount and a way to get paid: medium or more (the
+    # model may raise it).
+    found = report(Profile(bio="Earn $300/day from home, just like videos and get paid!"))
     wording = next(f for f in found.findings if f.kind is Kind.WORDING)
-    assert wording.confidence is Confidence.MEDIUM
-    assert wording.has_reason("off_platform_contact")
-    assert found.risk is Risk.MEDIUM
+    assert wording.confidence >= Confidence.MEDIUM
+    assert found.risk >= Risk.MEDIUM
 
-    found = report(Profile(bio="simple tasks and free usdt"))
-    assert all(f.confidence is Confidence.HIGH and f.has_reason("several_categories") for f in found.findings)
+    # Low wording and a way to pay: a payment detail does not raise the
+    # wording or the risk.
+    found = report(Profile(bio="free usdt, wallet TJCnKsPa7y5okkXvQAidZBzqx3QyQ6sxMW"))
+    wording = next(f for f in found.findings if f.kind is Kind.WORDING)
+    assert wording.confidence is Confidence.LOW
+    assert found.risk is Risk.LOW
+
+    # Wording of two kinds, each at medium or more: high.
+    found = report(Profile(bio="guaranteed profit. Earn $300/day from home with simple tasks"))
+    wording = [f for f in found.findings if f.kind is Kind.WORDING]
+    assert len(wording) == 2
+    assert all(f.confidence is Confidence.HIGH and f.has_reason("several_categories") for f in wording)
     assert found.risk is Risk.HIGH
 
-    found = report(Profile(bio="lucro garantido"))
+    # Strong wording alone: high.
+    found = report(Profile(bio="lucro garantido de 20% ao dia"))
     assert found.findings[0].confidence is Confidence.HIGH
-    assert found.findings[0].has_reason("strong_phrase")
+    assert found.risk is Risk.HIGH
 
 
-def test_romance_needs_an_ask():
-    widower = Profile(bio="I am a widower, God fearing, looking for an honest woman.")
-    assert not report(widower).findings
-    asking = widower.replace(headline="I rarely come here, text me on hangouts")
-    assert report(asking).categories() == ["romance"]
+def test_payment_details():
+    found = report(Profile(display_name="Ana | zelle 646-555-0177", bio="tips: paypal.me/ana_demo"))
+    zelle = found.findings[0]
+    assert (zelle.label, zelle.value) == ("payment_zelle", "6465550177")
+    assert zelle.has_reason("contact_in_name") and zelle.confidence is Confidence.HIGH
+    # The phone is reported once, as the payment detail.
+    assert all(f.label != "phone" for f in found.findings)
+    assert any(f.label == "payment_paypal" and f.value == "ana_demo" for f in found.findings)
+
+    # Asking for a recovery phrase, with the wording of the ask: medium or
+    # more. A recovery phrase alone (a warning that names one) is not.
+    found = report(Profile(bio="Wallet support. Enter your 12-word recovery phrase to verify your wallet"))
+    assert any(f.label == "payment_seed_phrase" for f in found.findings)
+    assert found.risk >= Risk.MEDIUM
+    found = report(Profile(bio="Never type your 12-word recovery phrase into any site."))
+    assert found.risk <= Risk.LOW
+
+    # A wallet is not a look-alike of a protected name.
+    options = ProfileOptions(protected=Protected(["binance"]))
+    found = scan_profile(Profile(bio="BTC 1BoatSLRHtKNngkdXEeobR76b53LETtpyT"), options)
+    assert all(f.kind is not Kind.LOOKALIKE for f in found.findings)
+
+    # Payment findings can be turned off on their own.
+    profile = Profile(bio="tips: paypal.me/ana_demo")
+    assert not any(f.label.startswith("payment_") for f in scan_profile(profile, ProfileOptions(payments=False)).findings)
 
 
 def test_quoted_and_warned_phrases_do_not_count():
@@ -138,16 +172,16 @@ def test_quoted_and_warned_phrases_do_not_count():
 @pytest.mark.parametrize(
     "text, category",
     [
-        ("guaranteed profit", "investment"),
+        ("guaranteed profit of 5% daily", "investment"),
         ("ganancias garantizadas", "investment"),
         ("ganhe R$300 por dia", "job"),
-        ("накрутка подписчиков", "account_sale"),
-        ("免费领USDT", "giveaway"),
-        ("incall outcall", "adult"),
+        ("накрутка подписчиков, продажа аккаунтов оптом, дешево", "account_sale"),
+        ("免费领USDT空投，立即领取", "giveaway"),
+        ("incall outcall, rates by dm", "adult"),
     ],
 )
 def test_five_languages(text, category):
-    assert report(Profile(bio=text)).categories() == [category]
+    assert category in report(Profile(bio=text)).categories()
 
 
 def test_lookalikes_of_protected_names():
@@ -205,8 +239,8 @@ def test_options_turn_checks_off():
     assert not scan_profile(profile, off).findings
     sure = ProfileOptions(min_confidence=Confidence.HIGH)
     assert all(f.confidence is Confidence.HIGH for f in scan_profile(profile, sure).findings)
-    assert len(report(Profile(bio="simple tasks")).findings) == 1
-    assert not scan_profile(Profile(bio="simple tasks"), ProfileOptions(min_confidence="medium")).findings
+    assert len(report(Profile(bio="free usdt")).findings) == 1
+    assert not scan_profile(Profile(bio="free usdt"), ProfileOptions(min_confidence="medium")).findings
     assert not scan_profile(Profile(display_name="Pаvel"), ProfileOptions(disguise=False)).findings
     assert not scan_profile(Profile(bio="call me on +1 912 555 0100"), ProfileOptions(contacts=False)).findings
     assert not scan_profile(Profile(links=["https://example.org"]), ProfileOptions(links=False)).findings
@@ -214,7 +248,8 @@ def test_options_turn_checks_off():
 
 
 def test_report_helpers():
-    found = report(Profile(display_name="Mia", bio="buy followers, free usdt", links=["https://t.me/mia_demo"]))
+    bio = "buy followers and likes, cheap instagram accounts. Free usdt airdrop, claim your bonus now"
+    found = report(Profile(display_name="Mia", bio=bio, links=["https://t.me/mia_demo"]))
     assert found.categories() == ["giveaway", "account_sale"]
     assert found.max_confidence() is Confidence.HIGH
     assert list(found.by_field()) == ["bio", "links"]
@@ -279,7 +314,10 @@ def test_risk_order_and_names():
 
 
 def test_constants():
-    assert len(CATEGORIES) == 6 and "account_sale" in CATEGORIES
+    assert len(CATEGORIES) == 10 and "account_sale" in CATEGORIES
+    import targa_wording
+
+    assert CATEGORIES == targa_wording.CATEGORIES
     assert FIELDS[0] == "display_name"
     assert tp.UNICODE_VERSION.count(".") == 2
 
@@ -313,7 +351,9 @@ class TestQr:
         assert link.label == "telegram_invite"
         assert link.has_reason("in_qr_code") and link.span is None
         assert found.risk is Risk.MEDIUM
-        with_wording = Profile(bio="free usdt", avatar=self.code("https://t.me/+AbCdEf123"))
+        with_wording = Profile(
+            bio="free usdt airdrop, claim your bonus now", avatar=self.code("https://t.me/+AbCdEf123")
+        )
         assert report(with_wording).risk is Risk.HIGH
 
     def test_unreadable_avatar(self):

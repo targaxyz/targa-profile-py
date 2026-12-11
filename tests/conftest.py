@@ -45,6 +45,10 @@ def options(kind: str) -> tp.ProfileOptions:
         return tp.ProfileOptions(disguise=False, contacts=False, wording=True)
     if kind == "nowording":
         return tp.ProfileOptions(wording=False, links=False)
+    if kind == "nopayments":
+        return tp.ProfileOptions(payments=False)
+    if kind == "nocontacts":
+        return tp.ProfileOptions(contacts=False)
     raise ValueError(kind)
 
 

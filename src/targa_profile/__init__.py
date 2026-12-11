@@ -12,12 +12,12 @@ confidence and risk rules, the same JSON.
 
 from __future__ import annotations
 
+import targa_wording as _targa_wording
 from targa_contacts import AllowList
 from targa_finding import Confidence, Finding, Kind, Reason, Span
 from targa_lookalike import Protected
 
 from ._scan import scan_profile
-from ._token import unicode_version as _unicode_version
 from ._types import (
     CATEGORIES,
     FIELDS,
@@ -61,7 +61,7 @@ __all__ = [
     "scan_profile",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
-#: The version of the Unicode data the word splitter uses.
-UNICODE_VERSION = _unicode_version()
+#: The version of the Unicode data targa-wording splits words with.
+UNICODE_VERSION = _targa_wording.UNICODE_VERSION

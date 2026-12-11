@@ -7,6 +7,7 @@ from enum import Enum
 from typing import Any, Mapping, Optional, Union
 
 from targa_contacts import AllowList
+import targa_wording
 from targa_finding import Confidence, Finding
 from targa_lookalike import Protected
 
@@ -15,9 +16,9 @@ try:  # The ``qr`` extra.
 except ImportError:  # pragma: no cover - depends on the environment
     _qr = None  # type: ignore[assignment]
 
-#: The wording categories, as they appear in a wording finding's ``label``
-#: and in its reason code ``wording_<category>``.
-CATEGORIES: tuple[str, ...] = ("investment", "romance", "job", "giveaway", "adult", "account_sale")
+#: The wording categories of targa-wording, as they appear in a wording
+#: finding's ``label`` and in its reason code ``wording_<category>``.
+CATEGORIES: tuple[str, ...] = targa_wording.CATEGORIES
 
 #: The fields a finding can be in, in the order findings are reported.
 FIELDS: tuple[str, ...] = ("display_name", "username", "headline", "bio", "links", "avatar")
@@ -169,6 +170,9 @@ class ProfileOptions:
     links: bool = True
     #: Report scam wording.
     wording: bool = True
+    #: Report payment details (findings with a ``payment_`` label); counted
+    #: like contacts when off.
+    payments: bool = True
     #: Scan the avatar for QR codes. On by default when the ``qr`` extra is
     #: installed; without it the avatar is not read.
     qr: bool = field(default_factory=_default_qr)
@@ -200,13 +204,14 @@ class Risk(str, Enum):
     #: Nothing found.
     NONE = "none"
     #: Something found that ordinary profiles also have: a link, a phone
-    #: number in the bio, fancy letters, one scam phrase on its own.
+    #: number or a wallet in the bio, fancy letters, low wording.
     LOW = "low"
-    #: Worth a look: scam wording with a way to reach the person elsewhere, a
-    #: phone or messenger in the name, a look-alike, a QR code with a link.
+    #: Worth a look: scam wording at medium, a phone or messenger in the
+    #: name, a look-alike, a QR code with a contact or link.
     MEDIUM = "medium"
-    #: Honest profiles rarely look like this: scam wording of two kinds or a
-    #: strong phrase, or wording together with a contact in the name.
+    #: Honest profiles rarely look like this: scam wording at high (of two
+    #: kinds, or strong), or wording together with a contact in the name, a
+    #: QR code or a request for a recovery phrase, gift cards or bank details.
     HIGH = "high"
 
     def __str__(self) -> str:
@@ -241,14 +246,11 @@ _RISK_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
 
 
 def counts(finding: Finding) -> bool:
-    """A wording finding that counts: not quoted, not in a warning."""
-    from targa_finding import Kind
+    """A wording finding that counts: at medium or more, so not quoted and not
+    in a warning (targa-wording holds those at low)."""
+    from targa_finding import Confidence, Kind
 
-    return (
-        finding.kind is Kind.WORDING
-        and not finding.has_reason("quoted")
-        and not finding.has_reason("warning_context")
-    )
+    return finding.kind is Kind.WORDING and finding.confidence >= Confidence.MEDIUM
 
 
 @dataclass(frozen=True)
@@ -281,9 +283,9 @@ class ProfileReport:
         return {k: out[k] for k in sorted(out)}
 
     def categories(self) -> list[str]:
-        """The wording categories found, each once, in the order of
-        :data:`CATEGORIES`. Phrases that are only quoted (reasons ``quoted``
-        and ``warning_context``) do not count."""
+        """The wording categories found at medium or high, each once, in the
+        order of :data:`CATEGORIES`. Low wording (a few words, or wording that
+        is quoted or warned against) does not count."""
         return [c for c in CATEGORIES if any(counts(f) and f.label == c for f in self.findings)]
 
     def to_dict(self) -> dict[str, Any]:

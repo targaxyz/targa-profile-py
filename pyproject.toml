@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "targa-profile"
-version = "0.1.0"
-description = "Check user profiles for spam, scams and abuse: contacts and links parked in names and bios, disguised text, look-alikes of protected names, scam wording in five languages, QR codes in avatars."
+version = "0.2.0"
+description = "Check user profiles for spam, scams and abuse: contacts and links parked in names and bios, disguised text, look-alikes of protected names, scam wording in ten categories and five languages, payment details, QR codes in avatars."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT AND Unicode-3.0"
-license-files = ["LICENSE", "LICENSE-UNICODE"]
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Targa" }]
 keywords = ["spam", "anti-spam", "scam", "fraud", "moderation", "trust-safety", "profile", "dating", "marketplace", "romance-scam", "content-moderation"]
 classifiers = [
@@ -33,6 +33,8 @@ dependencies = [
     "targa-links>=0.2,<0.3",
     "targa-unmask>=0.2,<0.3",
     "targa-lookalike>=0.3,<0.4",
+    "targa-wording>=0.1,<0.2",
+    "targa-payments>=0.1,<0.2",
 ]
 
 [project.optional-dependencies]
@@ -48,7 +50,7 @@ Issues = "https://github.com/targaxyz/targa-profile-py/issues"
 packages = ["src/targa_profile"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "LICENSE-UNICODE"]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

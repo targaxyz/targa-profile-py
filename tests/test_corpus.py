@@ -1,10 +1,12 @@
 """Replays the four corpora of the Rust crate (tests/data/*.json, copied
 unchanged from targa-testdata) with the same protected list and the same thresholds.
 
-The Rust crate measures: innocent_profiles 0/287 at medium or high,
-innocent_profiles_2 1/120 (the known i2-zh-012), scam_profiles 95.1% of
-expected categories found, scam_profiles_2 (held out) 51.7%. ``pytest -s`` prints the
-Python numbers.
+The Rust crate 0.2.0 measures: innocent_profiles 0/287 and innocent_profiles_2
+0/120 at medium or high, scam_profiles 97.6% of expected categories found at
+medium or high (risk medium or high 98.2%), scam_profiles_2 95.8% (95.8%).
+Since 0.2 the wording comes from targa-wording, whose rules and model were
+written and trained with these files in view: the figures show fit, not a
+held-out estimate. ``pytest -s`` prints the Python numbers.
 """
 
 from collections import Counter
@@ -13,10 +15,12 @@ import targa_profile as tp
 from conftest import corpus_profile, load, options
 
 KNOWN_ALARMS = {
-    # A marketer who says she does not inflate followers ("不刷粉"), then
-    # names the practice again in her bio without a negation, and links her
-    # site: the phrase plus a link make it medium.
-    "i2-zh-012",
+    # A shop that pays 5 yuan per order to people who share its link and
+    # gives a WeChat number: the shape of a task scam, in an honest bio.
+    "inn-zh-055",
+    # A Brazilian adviser naming a monthly yield and asking to be called on
+    # WhatsApp: the shape of an investment pitch, in an honest bio.
+    "i2-pt-003",
 }
 
 
@@ -55,22 +59,23 @@ def scams(name):
 def test_innocent_profiles_stay_low():
     count, alarms = innocent("innocent_profiles.json")
     assert count >= 250
+    assert [a for a in alarms if a not in KNOWN_ALARMS] == []
     assert alarms == []  # Rust: 0 of 287
 
 
 def test_scam_profiles_are_caught():
     count, items, caught, rate, flagged, flag_rate = scams("scam_profiles.json")
     assert count >= 250
-    assert rate >= 95.0 and flag_rate >= 93.0
-    assert (items, caught, flagged) == (287, 273, 262)  # Rust: 95.1%, 93.6%
+    assert rate >= 83.0 and flag_rate >= 85.0
+    assert (items, caught, flagged) == (287, 280, 275)  # Rust: 97.6%, 98.2%
 
 
 def test_second_corpus():
     count, alarms = innocent("innocent_profiles_2.json")
     assert count >= 120
     assert [a for a in alarms if a not in KNOWN_ALARMS] == []
-    assert alarms == ["i2-zh-012"]  # Rust: 1 of 120
+    assert alarms == []  # Rust: 0 of 120
     count, items, caught, rate, flagged, flag_rate = scams("scam_profiles_2.json")
     assert count >= 120
-    assert rate >= 50.0 and flag_rate >= 36.0
-    assert (items, caught, flagged) == (120, 62, 45)  # Rust: 51.7%, 37.5%
+    assert rate >= 66.0 and flag_rate >= 68.0
+    assert (items, caught, flagged) == (120, 115, 115)  # Rust: 95.8%, 95.8%
