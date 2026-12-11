@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "targa-profile"
+version = "0.1.0"
+description = "Check user profiles for spam, scams and abuse: contacts and links parked in names and bios, disguised text, look-alikes of protected names, scam wording in five languages, QR codes in avatars."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT AND Unicode-3.0"
+license-files = ["LICENSE", "LICENSE-UNICODE"]
+authors = [{ name = "Targa" }]
+keywords = ["spam", "anti-spam", "scam", "fraud", "moderation", "trust-safety", "profile", "dating", "marketplace", "romance-scam", "content-moderation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+    "Topic :: Security",
+    "Topic :: Text Processing :: Filters",
+    "Typing :: Typed",
+]
+dependencies = [
+    "targa-finding>=0.1,<0.2",
+    "targa-contacts>=0.1,<0.2",
+    "targa-links>=0.2,<0.3",
+    "targa-unmask>=0.2,<0.3",
+    "targa-lookalike>=0.3,<0.4",
+]
+
+[project.optional-dependencies]
+qr = ["targa-qr>=0.1,<0.2"]
+test = ["pytest>=7", "segno>=1.5"]
+
+[project.urls]
+Homepage = "https://targa.dev/developers"
+Source = "https://github.com/targaxyz/targa-profile-py"
+Issues = "https://github.com/targaxyz/targa-profile-py/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/targa_profile"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "LICENSE-UNICODE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

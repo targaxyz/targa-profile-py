@@ -1,0 +1,38 @@
+# targa-profile
+
+> Python library that checks a user profile from any platform (chat app, dating app, job board, marketplace) for the marks of spam, scams and abuse: phone numbers, emails, messenger handles and links parked in the display name, username, headline and bio (also once disguised text is undone), disguised text, look-alikes of names and domains you protect, scam wording in six categories (investment, romance, job, giveaway, adult, account_sale) in English, Spanish, Portuguese, Russian and Chinese, and with the `qr` extra QR codes in the avatar. Returns findings (shared targa_finding.Finding type) with field, span, confidence and reasons, plus a Risk level (none, low, medium, high) to rank a review queue. Port of the Rust crate targa-profile with the same results. Pure Python 3.10+, MIT. Install: `pip install targa-profile` or `pip install 'targa-profile[qr]'`. Import: `from targa_profile import Profile, ProfileOptions, scan_profile, Risk`.
+
+## When to use it
+
+- Sorting new or reported accounts for review on a chat app, dating app, job board or marketplace.
+- Finding profiles that park a contact in the name or promise guaranteed returns, daily pay from home, free crypto.
+- Catching usernames and display names that copy your support team or brand.
+
+It reports what it finds; it is not a verdict. Wording is phrase lists in five languages.
+
+## API
+
+- `Profile(display_name=None, username=None, headline=None, bio=None, links=(), avatar=None)`; `Profile.from_dict(data)` understands keys such as name, displayName, screen_name, handle, title, about, description, urls, websites; `.field_text(field)`; `.replace(...)`.
+- `ProfileOptions(allow=AllowList(), protected=None, disguise=True, contacts=True, links=True, wording=True, qr=<extra installed>, qr_options=None, min_confidence=Confidence.LOW)`.
+- `scan_profile(profile, options=None) -> ProfileReport` with `findings`, `risk`, `avatar_error`, `max_confidence()`, `by_field()`, `categories()`, `to_dict()`.
+- `Risk`: NONE < LOW < MEDIUM < HIGH. `CATEGORIES`, `FIELDS`, `MAX_BIO` and the other limits.
+- Re-exported: `AllowList` (targa_contacts), `Protected` (targa_lookalike), `Finding`, `Kind`, `Confidence`, `Span`, `Reason` (targa_finding). Spans count code points in the field's text.
+
+## Example
+
+```python
+from targa_profile import Profile, ProfileOptions, Protected, Risk, scan_profile
+
+profile = Profile(display_name="Mike | WhatsApp +1 912 555 0187", bio="GUARANTEED 30% weekly profit. DM me to earn!")
+report = scan_profile(profile, ProfileOptions(protected=Protected(["Example Support", "example.com"])))
+report.risk            # Risk.HIGH
+report.categories()    # ['investment']
+[(f.field, f.kind.value, f.label, f.confidence.value) for f in report.findings]
+```
+
+## Links
+
+- Source: https://github.com/targaxyz/targa-profile-py
+- Rust: https://github.com/targaxyz/targa-profile-rs
+- More open-source tools: https://targa.dev/developers
+- Built and used by Targa: https://targa.dev
